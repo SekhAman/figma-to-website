@@ -1,0 +1,13 @@
+{
+  "name": "figma-semantic-html-exporter",
+  "version": "1.0.0",
+  "description": "Figma plugin to export semantic HTML/CSS, Tailwind, and Bootstrap code.",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "watch": "tsc -watch -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.80.0",
+    "typescript": "^5.2.2"
+  }
+}

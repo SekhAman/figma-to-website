@@ -1,0 +1,58 @@
+.hero-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 24px 24px 24px;
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  width: 360px;
+}
+
+.hero-image {
+  width: 312px;
+  height: 180px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.content-wrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 12px;
+  width: 312px;
+}
+
+.title {
+  font-family: Inter, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+  text-align: left;
+}
+
+.description {
+  font-family: Inter, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: #4b5563;
+  text-align: left;
+}
+
+.cta-button {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 20px 10px 20px;
+  background-color: #2563eb;
+  border-radius: 6px;
+  width: 312px;
+  height: 40px;
+  border: none;
+  cursor: pointer;
+}

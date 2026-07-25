@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Semantic HTML/CSS Exporter</title>
+  <style>
+    :root {
+      --bg: #1e1e1e;
+      --panel-bg: #252526;
+      --accent: #0d6efd;
+      --text: #cccccc;
+      --border: #3c3c3c;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    select, button {
+      background: #333;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      border: none;
+      font-weight: 600;
+    }
+    .main-container {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 50px);
+    }
+    .preview-pane {
+      flex: 1;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #fff;
+    }
+    .code-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-bg);
+    }
+    .tabs {
+      display: flex;
+      background: #1e1e1e;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      padding: 8px 16px;
+      cursor: pointer;
+      font-size: 12px;
+      border-right: 1px solid var(--border);
+    }
+    .tab.active {
+      background: var(--panel-bg);
+      color: #fff;
+      border-top: 2px solid var(--accent);
+    }
+    textarea {
+      flex: 1;
+      background: #1e1e1e;
+      color: #9cdcfe;
+      border: none;
+      padding: 12px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      resize: none;
+      outline: none;
+    }
+    .empty-state {
+      padding: 40px;
+      text-align: center;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <label for="frameworkSelect">Target: </label>
+      <select id="frameworkSelect">
+        <option value="plain">Plain HTML + CSS</option>
+        <option value="tailwind">Tailwind CSS</option>
+        <option value="bootstrap">Bootstrap 5</option>
+      </select>
+    </div>
+    <div>
+      <button onclick="refreshData()">↻ Refresh Selection</button>
+      <button class="primary" onclick="exportFiles()">Download Code & Assets</button>
+    </div>
+  </header>
+
+  <div class="main-container">
+    <div class="preview-pane">
+      <iframe id="livePreview"></iframe>
+    </div>
+    <div class="code-pane">
+      <div class="tabs">
+        <div class="tab active" id="tabHTML" onclick="switchTab('html')">HTML</div>
+        <div class="tab" id="tabCSS" onclick="switchTab('css')">CSS</div>
+      </div>
+      <textarea id="codeDisplay" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    let currentIRData = null;
+    let generatedHTML = '';
+    let generatedCSS = '';
+    let currentTab = 'html';
+
+    window.onmessage = (event) => {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      if (msg.type === 'SELECTION_EMPTY') {
+        document.getElementById('codeDisplay').value = '<!-- Please select a frame or layer in Figma -->';
+        return;
+      }
+
+      if (msg.type === 'CODE_GENERATE') {
+        currentIRData = msg.data;
+        renderCode();
+      }
+    };
+
+    function refreshData() {
+      parent.postMessage({ pluginMessage: { type: 'REFRESH' } }, '*');
+    }
+
+    function renderCode() {
+      if (!currentIRData) return;
+
+      const framework = document.getElementById('frameworkSelect').value;
+
+      if (framework === 'plain') {
+        const plainGen = new PlainCSSGenerator();
+        const res = plainGen.generate(currentIRData);
+        generatedHTML = res.html;
+        generatedCSS = res.css;
+      } else if (framework === 'tailwind') {
+        const twGen = new TailwindGenerator();
+        const res = twGen.generate(currentIRData);
+        generatedHTML = res.html;
+        generatedCSS = '/* Tailwind uses utility classes directly in HTML */';
+      }
+
+      updateDisplay();
+      updateLivePreview();
+    }
+
+    document.getElementById('frameworkSelect').addEventListener('change', renderCode);
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tabHTML').classList.toggle('active', tab === 'html');
+      document.getElementById('tabCSS').classList.toggle('active', tab === 'css');
+      updateDisplay();
+    }
+
+    function updateDisplay() {
+      document.getElementById('codeDisplay').value = currentTab === 'html' ? generatedHTML : generatedCSS;
+    }
+
+    function updateLivePreview() {
+      const iframe = document.getElementById('livePreview');
+      const doc = iframe.contentDocument || iframe.contentWindow.document;
+      const htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <style>
+            body { margin: 0; padding: 20px; font-family: sans-serif; display: flex; justify-content: center; }
+            ${generatedCSS}
+          </style>
+          ${document.getElementById('frameworkSelect').value === 'tailwind' ? '<script src="https://cdn.tailwindcss.com"><\/script>' : ''}
+        </head>
+        <body>
+          ${generatedHTML}
+        </body>
+        </html>
+      `;
+      doc.open();
+      doc.write(htmlContent);
+      doc.close();
+    }
+
+    // Inline generators for UI Execution runtime
+    class PlainCSSGenerator {
+      constructor() { this.cssRules = []; }
+      generate(node) {
+        this.cssRules = [];
+        const html = this.traverseNode(node);
+        return { html, css: this.cssRules.join('\n\n') };
+      }
+      traverseNode(node) {
+        const className = node.name.toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+        this.buildCSSRule(className, node.styles);
+        const classAttr = className ? ` class="${className}"` : '';
+        const attrStr = Object.entries(node.attributes || {}).map(([k, v]) => `${k}="${v}"`).join(' ');
+        const openAttr = attrStr ? ` ${attrStr}` : '';
+
+        if (node.tag === 'img') return `<img${classAttr}${openAttr} />`;
+        const children = node.children && node.children.length > 0
+          ? node.children.map(c => this.traverseNode(c)).join('\n')
+          : (node.textContext || '');
+        return `<${node.tag}${classAttr}${openAttr}>\n${children}\n</${node.tag}>`;
+      }
+      buildCSSRule(className, styles) {
+        if (!styles || Object.keys(styles).length === 0) return;
+        const rules = Object.entries(styles)
+          .map(([k, v]) => `  ${k.replace(/([a-z0-9]|(?=[A-Z]))([A-Z])/g, '$1-$2').toLowerCase()}: ${v};`)
+          .join('\n');
+        this.cssRules.push(`.${className} {\n${rules}\n}`);
+      }
+    }
+
+    class TailwindGenerator {
+      generate(node) {
+        return { html: this.traverseNode(node) };
+      }
+      traverseNode(node) {
+        const classes = [];
+        if (node.styles.display === 'flex') classes.push('flex');
+        if (node.styles.flexDirection === 'column') classes.push('flex-col');
+        if (node.styles.justifyContent === 'space-between') classes.push('justify-between');
+        if (node.styles.alignItems === 'center') classes.push('items-center');
+        if (node.styles.fontWeight === '700') classes.push('font-bold');
+
+        const classAttr = classes.length ? ` class="${classes.join(' ')}"` : '';
+        const attrStr = Object.entries(node.attributes || {}).map(([k, v]) => `${k}="${v}"`).join(' ');
+        const openAttr = attrStr ? ` ${attrStr}` : '';
+
+        if (node.tag === 'img') return `<img${classAttr}${openAttr} />`;
+        const children = node.children && node.children.length > 0
+          ? node.children.map(c => this.traverseNode(c)).join('\n')
+          : (node.textContext || '');
+        return `<${node.tag}${classAttr}${openAttr}>\n${children}\n</${node.tag}>`;
+      }
+    }
+
+    function exportFiles() {
+      const blobHTML = new Blob([generatedHTML], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blobHTML);
+      a.download = 'index.html';
+      a.click();
+    }
+  </script>
+</body>
+</html>
